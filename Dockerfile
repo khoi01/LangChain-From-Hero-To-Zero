@@ -5,13 +5,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# System deps (kept minimal)
+# Runtime libs + build tools (hdbscan / some ML wheels need gcc on aarch64)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    libgomp1 \
+    build-essential \
+    python3-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY requirements.txt requirements-ml.txt /app/
+RUN pip install --no-cache-dir -r /app/requirements.txt -r /app/requirements-ml.txt \
+    && apt-get purge -y --auto-remove build-essential python3-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 # Set model cache directory
 ENV TRANSFORMERS_CACHE=/app/models/embeddings \
